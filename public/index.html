@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestion des Étudiants</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --secondary: #64748b;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg: #f1f5f9;
+      --white: #ffffff;
+      --text: #1e293b;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+      --radius: 12px;
+    }
+    body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
+
+    .btn-logout {
+  background: whitesmoke;
+  border: 1px solid #e74c3c;
+  color: #e74c3c;
+  padding: 8px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 14px;
+  transition: all 0.3s;
+}
+
+.btn-logout:hover {
+  background: #e74c3c;
+  color: white;
+}
+
+    /* NAVBAR */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      background: var(--primary); color: white;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; height: 64px;
+      box-shadow: var(--shadow-lg);
+    }
+    .navbar-brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .navbar-brand i { font-size: 22px; }
+    .navbar-menu { display: flex; gap: 4px; }
+    .nav-link {
+      padding: 8px 14px; border-radius: 8px; cursor: pointer;
+      color: rgba(255,255,255,0.85); font-size: 14px; font-weight: 500;
+      display: flex; align-items: center; gap: 6px; border: none; background: transparent;
+      transition: all 0.2s;
+    }
+    .nav-link:hover, .nav-link.active { background: rgba(255,255,255,0.2); color: white; }
+    .hamburger { display: none; background: none; border: none; color: white; font-size: 22px; cursor: pointer; }
+
+    /* MAIN */
+    .main { margin-top: 64px; padding: 24px; max-width: 1200px; margin-left: auto; margin-right: auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-title { font-size: 24px; font-weight: 700; margin-bottom: 24px; color: var(--text); }
+
+    /* CARDS */
+    .card { background: var(--white); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--white); border-radius: var(--radius); padding: 20px;
+      box-shadow: var(--shadow); display: flex; align-items: center; gap: 16px;
+      transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    .stat-icon {
+      width: 56px; height: 56px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 24px;
+    }
+    .stat-icon.blue { background: #dbeafe; color: var(--primary); }
+    .stat-icon.green { background: #dcfce7; color: var(--success); }
+    .stat-icon.red { background: #fee2e2; color: var(--danger); }
+    .stat-icon.yellow { background: #fef3c7; color: var(--warning); }
+    .stat-value { font-size: 28px; font-weight: 700; color: var(--text); }
+    .stat-label { font-size: 13px; color: var(--text-light); margin-top: 2px; }
+
+    /* CHARTS */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .chart-card { background: var(--white); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .chart-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+
+    /* FORM */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 13px; font-weight: 600; color: var(--text); }
+    .form-group input, .form-group select {
+      padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px;
+      font-size: 14px; color: var(--text); background: var(--white); transition: border 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none; border-color: var(--primary);
+    }
+    .form-group input.error { border-color: var(--danger); }
+    .error-msg { font-size: 12px; color: var(--danger); }
+    .notes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+    .note-item { display: flex; flex-direction: column; gap: 4px; }
+    .note-item label { font-size: 12px; font-weight: 500; color: var(--text-light); }
+    .note-item input { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; }
+
+    /* BUTTONS */
+    .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-secondary { background: var(--secondary); color: white; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    /* TABLE */
+    .table-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; }
+    .search-box { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 14px; flex: 1; max-width: 300px; }
+    .search-box input { border: none; background: transparent; font-size: 14px; outline: none; width: 100%; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: var(--bg); padding: 12px 16px; text-align: left; font-size: 13px; font-weight: 600; color: var(--text-light); cursor: pointer; user-select: none; }
+    th:hover { color: var(--primary); }
+    td { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    tr:hover td { background: #f8fafc; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge-success { background: #dcfce7; color: #16a34a; }
+    .badge-danger { background: #fee2e2; color: #dc2626; }
+    .badge-warning { background: #fef3c7; color: #d97706; }
+    .badge-info { background: #dbeafe; color: #2563eb; }
+    .actions-cell { display: flex; gap: 6px; }
+    .pagination { display: flex; justify-content: center; gap: 6px; margin-top: 16px; }
+    .page-btn { padding: 6px 12px; border: 1.5px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 13px; background: white; }
+    .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    /* MODAL */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+    .modal.open { display: flex; }
+    .modal-box { background: white; border-radius: var(--radius); padding: 28px; width: 100%; max-width: 650px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .modal-header h2 { font-size: 18px; font-weight: 700; }
+    .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-light); }
+
+    /* DETAIL */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .detail-item { background: var(--bg); border-radius: 8px; padding: 12px 16px; }
+    .detail-item .label { font-size: 12px; color: var(--text-light); margin-bottom: 4px; }
+    .detail-item .value { font-size: 14px; font-weight: 600; color: var(--text); }
+    .mention { text-align: center; padding: 16px; border-radius: 10px; margin-bottom: 20px; }
+    .mention .avg { font-size: 36px; font-weight: 800; }
+    .mention .label { font-size: 14px; font-weight: 600; margin-top: 4px; }
+    .notes-table { width: 100%; border-collapse: collapse; }
+    .notes-table th, .notes-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .notes-table th { background: var(--bg); font-size: 13px; color: var(--text-light); }
+
+    /* TOAST */
+    .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 20px; border-radius: 10px; color: white; font-size: 14px; font-weight: 500; z-index: 9999; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-lg); animation: slideIn 0.3s ease; }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+    @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .navbar-menu { display: none; flex-direction: column; position: absolute; top: 64px; left: 0; right: 0; background: var(--primary); padding: 12px; }
+      .navbar-menu.open { display: flex; }
+      .hamburger { display: block; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .notes-grid { grid-template-columns: 1fr 1fr; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .main { padding: 16px; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+    /* HERO GLASSMORPHISM */
+    .hero-section {
+      position: relative; min-height: 420px; border-radius: 24px;
+      overflow: hidden; margin-bottom: 24px;
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 40%, #7c3aed 100%);
+      display: flex; align-items: center;
+    }
+    .hero-bg { position: absolute; inset: 0; overflow: hidden; }
+    .blob {
+      position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.4;
+      animation: blobAnim 8s ease-in-out infinite;
+    }
+    .blob-1 { width: 400px; height: 400px; background: #3b82f6; top: -100px; left: -100px; animation-delay: 0s; }
+    .blob-2 { width: 350px; height: 350px; background: #8b5cf6; bottom: -80px; right: 100px; animation-delay: 2s; }
+    .blob-3 { width: 300px; height: 300px; background: #06b6d4; top: 50px; right: -50px; animation-delay: 4s; }
+    @keyframes blobAnim {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(20px, -20px) scale(1.05); }
+      66% { transform: translate(-15px, 15px) scale(0.95); }
+    }
+    .hero-content {
+      position: relative; z-index: 2; padding: 48px;
+      animation: fadeInUp 0.8s ease;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-badge {
+      display: inline-block; background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3);
+      color: white; padding: 6px 16px; border-radius: 50px;
+      font-size: 13px; font-weight: 600; margin-bottom: 20px;
+      animation: fadeInUp 0.8s ease 0.1s both;
+    }
+    .hero-title {
+      font-size: 48px; font-weight: 800; color: white; line-height: 1.1;
+      margin-bottom: 16px; animation: fadeInUp 0.8s ease 0.2s both;
+    }
+    .hero-title span {
+      background: linear-gradient(90deg, #60a5fa, #a78bfa, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle {
+      color: rgba(255,255,255,0.8); font-size: 16px; max-width: 500px;
+      line-height: 1.6; margin-bottom: 28px;
+      animation: fadeInUp 0.8s ease 0.3s both;
+    }
+    .hero-actions { display: flex; gap: 12px; animation: fadeInUp 0.8s ease 0.4s both; }
+    .hero-btn {
+      padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      cursor: pointer; border: none; display: flex; align-items: center; gap: 8px;
+      transition: all 0.3s;
+    }
+    .hero-btn.primary {
+      background: white; color: #1d4ed8;
+    }
+    .hero-btn.primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.2); }
+    .hero-btn.secondary {
+      background: rgba(255,255,255,0.15); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.3); color: white;
+    }
+    .hero-btn.secondary:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); }
+
+    /* GLASS STATS CARDS */
+    .glass-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .glass-card {
+      background: rgba(255,255,255,0.7); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.9); border-radius: 16px;
+      padding: 20px; display: flex; align-items: center; gap: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+      animation: fadeInUp 0.6s ease var(--delay, 0s) both;
+      transition: transform 0.3s, box-shadow 0.3s; position: relative; overflow: hidden;
+    }
+    .glass-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.12); }
+    .glass-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+      flex-shrink: 0;
+    }
+    .glass-icon.blue { background: linear-gradient(135deg, #dbeafe, #bfdbfe); color: #1d4ed8; }
+    .glass-icon.yellow { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #d97706; }
+    .glass-icon.green { background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: #16a34a; }
+    .glass-icon.red { background: linear-gradient(135deg, #fee2e2, #fecaca); color: #dc2626; }
+    .glass-value { font-size: 30px; font-weight: 800; color: var(--text); line-height: 1; }
+    .glass-label { font-size: 12px; color: var(--text-light); margin-top: 4px; font-weight: 500; }
+    .glass-chart-mini {
+      position: absolute; bottom: 0; right: 0; width: 80px; height: 40px;
+      border-radius: 8px 0 0 0; opacity: 0.1;
+    }
+    .glass-chart-mini.blue { background: #2563eb; }
+    .glass-chart-mini.yellow { background: #f59e0b; }
+    .glass-chart-mini.green { background: #22c55e; }
+    .glass-chart-mini.red { background: #ef4444; }
+    .glass-chart-card {
+      background: rgba(255,255,255,0.7) !important;
+      backdrop-filter: blur(20px) !important;
+      border: 1px solid rgba(255,255,255,0.9) !important;
+    }
+
+    @media (max-width: 768px) {
+      .glass-stats { grid-template-columns: 1fr 1fr; }
+      .hero-title { font-size: 32px; }
+      .hero-content { padding: 28px; }
+      .hero-actions { flex-direction: column; }
+    }
+    @media (max-width: 480px) {
+      .glass-stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="navbar-brand">
+    <i class="fas fa-graduation-cap"></i>
+    Gestion des Étudiants
+  </div>
+  <div class="navbar-menu" id="navMenu">
+    <button class="nav-link active" onclick="showPage('dashboard')"><i class="fas fa-home"></i> Accueil</button>
+    <button class="nav-link" onclick="showPage('add')"><i class="fas fa-user-plus"></i> Ajouter</button>
+    <button class="nav-link" onclick="showPage('list')"><i class="fas fa-list"></i> Étudiants</button>
+    <button class="nav-link" onclick="showPage('stats')"><i class="fas fa-chart-bar"></i> Statistiques</button>
+  </div>
+  <a href="/auth/logout" class="btn-logout">
+    <i class="fas fa-sign-out-alt"></i> Déconnexion
+  </a>
+  <button class="hamburger" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="main" style="margin-top: 88px;">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="hero-section">
+      <div class="hero-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+      </div>
+      <div class="hero-content">
+        <div class="hero-badge">🎓 Système de Gestion</div>
+        <h1 class="hero-title">Bienvenue sur<br><span>EduManager</span></h1>
+        <p class="hero-subtitle">Gérez vos étudiants, suivez leurs performances et analysez les statistiques en temps réel.</p>
+        <div class="hero-actions">
+          <button class="hero-btn primary" onclick="showPage('add')"><i class="fas fa-user-plus"></i> Ajouter un étudiant</button>
+          <button class="hero-btn secondary" onclick="showPage('list')"><i class="fas fa-list"></i> Voir les étudiants</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-stats">
+      <div class="glass-card" style="--delay: 0.1s">
+        <div class="glass-icon blue"><i class="fas fa-users"></i></div>
+        <div class="glass-info">
+          <div class="glass-value" id="stat-total">0</div>
+          <div class="glass-label">Total étudiants</div>
+        </div>
+        <div class="glass-chart-mini blue"></div>
+      </div>
+      <div class="glass-card" style="--delay: 0.2s">
+        <div class="glass-icon yellow"><i class="fas fa-star"></i></div>
+        <div class="glass-info">
+          <div class="glass-value" id="stat-moyenne">0</div>
+          <div class="glass-label">Moyenne générale</div>
+        </div>
+        <div class="glass-chart-mini yellow"></div>
+      </div>
+      <div class="glass-card" style="--delay: 0.3s">
+        <div class="glass-icon green"><i class="fas fa-check-circle"></i></div>
+        <div class="glass-info">
+          <div class="glass-value" id="stat-admis">0</div>
+          <div class="glass-label">Admis</div>
+        </div>
+        <div class="glass-chart-mini green"></div>
+      </div>
+      <div class="glass-card" style="--delay: 0.4s">
+        <div class="glass-icon red"><i class="fas fa-times-circle"></i></div>
+        <div class="glass-info">
+          <div class="glass-value" id="stat-ajournes">0</div>
+          <div class="glass-label">Ajournés</div>
+        </div>
+        <div class="glass-chart-mini red"></div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card glass-chart-card"><h3><i class="fas fa-chart-pie"></i> Répartition par filière</h3><canvas id="chartFiliere"></canvas></div>
+      <div class="chart-card glass-chart-card"><h3><i class="fas fa-chart-bar"></i> Répartition par niveau</h3><canvas id="chartNiveau"></canvas></div>
+    </div>
+  </div>
+
+  <!-- AJOUTER -->
+  <div class="page" id="page-add">
+    <div class="page-title"><i class="fas fa-user-plus"></i> Ajouter un étudiant</div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" id="f-nom" placeholder="Ex: Benali">
+          <span class="error-msg" id="err-nom"></span>
+        </div>
+        <div class="form-group">
+          <label>Prénom *</label>
+          <input type="text" id="f-prenom" placeholder="Ex: Mounir">
+          <span class="error-msg" id="err-prenom"></span>
+        </div>
+        <div class="form-group">
+          <label>Date de naissance</label>
+          <input type="date" id="f-dateNaiss">
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" id="f-email" placeholder="Ex: mounir@email.com">
+          <span class="error-msg" id="err-email"></span>
+        </div>
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="text" id="f-telephone" placeholder="Ex: 0555123456">
+        </div>
+        <div class="form-group">
+          <label>Filière *</label>
+          <select id="f-filiere">
+            <option value="">-- Choisir --</option>
+            <option>Informatique</option>
+            <option>Mathématiques</option>
+            <option>Physique</option>
+            <option>Génie Civil</option>
+            <option>Électronique</option>
+          </select>
+          <span class="error-msg" id="err-filiere"></span>
+        </div>
+        <div class="form-group">
+          <label>Niveau *</label>
+          <select id="f-niveau">
+            <option value="">-- Choisir --</option>
+            <option>L1</option><option>L2</option><option>L3</option>
+            <option>M1</option><option>M2</option>
+          </select>
+          <span class="error-msg" id="err-niveau"></span>
+        </div>
+        <div class="form-group full">
+          <label>Notes des matières</label>
+          <div class="notes-grid">
+            <div class="note-item"><label>Mathématiques</label><input type="number" id="n-math" min="0" max="20" placeholder="/ 20"></div>
+            <div class="note-item"><label>Informatique</label><input type="number" id="n-info" min="0" max="20" placeholder="/ 20"></div>
+            <div class="note-item"><label>Physique</label><input type="number" id="n-physique" min="0" max="20" placeholder="/ 20"></div>
+            <div class="note-item"><label>Anglais</label><input type="number" id="n-anglais" min="0" max="20" placeholder="/ 20"></div>
+            <div class="note-item"><label>Algorithmique</label><input type="number" id="n-algo" min="0" max="20" placeholder="/ 20"></div>
+            <div class="note-item"><label>Base de données</label><input type="number" id="n-bdd" min="0" max="20" placeholder="/ 20"></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 20px; display: flex; gap: 10px;">
+        <button class="btn btn-primary" onclick="addStudent()"><i class="fas fa-save"></i> Enregistrer</button>
+        <button class="btn btn-secondary" onclick="resetForm()"><i class="fas fa-redo"></i> Réinitialiser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LISTE -->
+  <div class="page" id="page-list">
+    <div class="page-title"><i class="fas fa-list"></i> Liste des étudiants</div>
+    <div class="card">
+      <div class="table-toolbar">
+        <div class="search-box">
+          <i class="fas fa-search" style="color: var(--text-light)"></i>
+          <input type="text" id="searchInput" placeholder="Rechercher..." oninput="filterStudents()">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="showPage('add')"><i class="fas fa-plus"></i> Ajouter</button>
+      </div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortTable('id')"># <i class="fas fa-sort"></i></th>
+              <th onclick="sortTable('nom')">Nom complet <i class="fas fa-sort"></i></th>
+              <th onclick="sortTable('filiere')">Filière <i class="fas fa-sort"></i></th>
+              <th onclick="sortTable('niveau')">Niveau <i class="fas fa-sort"></i></th>
+              <th>Moyenne</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentTable"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="page" id="page-stats">
+    <div class="page-title"><i class="fas fa-chart-bar"></i> Statistiques</div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+        <div><div class="stat-value" id="s-total">0</div><div class="stat-label">Total</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon yellow"><i class="fas fa-star"></i></div>
+        <div><div class="stat-value" id="s-moyenne">0</div><div class="stat-label">Moyenne</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-check"></i></div>
+        <div><div class="stat-value" id="s-admis">0</div><div class="stat-label">Admis</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><i class="fas fa-times"></i></div>
+        <div><div class="stat-value" id="s-ajournes">0</div><div class="stat-label">Ajournés</div></div>
+      </div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><h3>Répartition par filière</h3><canvas id="chartFiliere2"></canvas></div>
+      <div class="chart-card"><h3>Répartition par niveau</h3><canvas id="chartNiveau2"></canvas></div>
+    </div>
+    <div class="chart-card" style="margin-top: 16px;"><h3>Taux de réussite</h3><canvas id="chartReussite" height="80"></canvas></div>
+  </div>
+
+</div>
+
+<!-- MODAL DETAIL -->
+<div class="modal" id="modalDetail">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2><i class="fas fa-user"></i> Détails de l'étudiant</h2>
+      <button class="modal-close" onclick="closeModal('modalDetail')"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- MODAL EDIT -->
+<div class="modal" id="modalEdit">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2><i class="fas fa-edit"></i> Modifier l'étudiant</h2>
+      <button class="modal-close" onclick="closeModal('modalEdit')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Nom</label><input type="text" id="e-nom"></div>
+      <div class="form-group"><label>Prénom</label><input type="text" id="e-prenom"></div>
+      <div class="form-group"><label>Date de naissance</label><input type="date" id="e-dateNaiss"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="e-email"></div>
+      <div class="form-group"><label>Téléphone</label><input type="text" id="e-telephone"></div>
+      <div class="form-group">
+        <label>Filière</label>
+        <select id="e-filiere">
+          <option>Informatique</option><option>Mathématiques</option>
+          <option>Physique</option><option>Génie Civil</option><option>Électronique</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Niveau</label>
+        <select id="e-niveau">
+          <option>L1</option><option>L2</option><option>L3</option><option>M1</option><option>M2</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <div class="notes-grid">
+          <div class="note-item"><label>Mathématiques</label><input type="number" id="en-math" min="0" max="20"></div>
+          <div class="note-item"><label>Informatique</label><input type="number" id="en-info" min="0" max="20"></div>
+          <div class="note-item"><label>Physique</label><input type="number" id="en-physique" min="0" max="20"></div>
+          <div class="note-item"><label>Anglais</label><input type="number" id="en-anglais" min="0" max="20"></div>
+          <div class="note-item"><label>Algorithmique</label><input type="number" id="en-algo" min="0" max="20"></div>
+          <div class="note-item"><label>Base de données</label><input type="number" id="en-bdd" min="0" max="20"></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top: 20px; display: flex; gap: 10px;">
+      <button class="btn btn-primary" onclick="saveEdit()"><i class="fas fa-save"></i> Enregistrer</button>
+      <button class="btn btn-secondary" onclick="closeModal('modalEdit')"><i class="fas fa-times"></i> Annuler</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allStudents = []
+  let filteredStudents = []
+  let currentPage = 1
+  const perPage = 8
+  let sortKey = 'id'
+  let sortAsc = true
+  let editId = null
+  let chartFiliereInst, chartNiveauInst, chartFiliere2Inst, chartNiveau2Inst, chartReussiteInst
+
+  // Navigation
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'))
+    document.getElementById('page-' + name).classList.add('active')
+    document.querySelectorAll('.nav-link').forEach(l => {
+      if (l.textContent.toLowerCase().includes(name === 'dashboard' ? 'accueil' : name === 'add' ? 'ajouter' : name === 'list' ? 'étudiant' : 'stat')) {
+        l.classList.add('active')
+      }
+    })
+    if (name === 'dashboard' || name === 'stats') loadStats()
+    if (name === 'list') loadStudents()
+    document.getElementById('navMenu').classList.remove('open')
+  }
+
+  function toggleMenu() {
+    document.getElementById('navMenu').classList.toggle('open')
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open')
+  }
+
+  // Toast
+  function toast(msg, type = 'success') {
+    const t = document.createElement('div')
+    t.className = `toast ${type}`
+    t.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${msg}`
+    document.body.appendChild(t)
+    setTimeout(() => t.remove(), 3000)
+  }
+
+  // Moyenne
+  function calcMoyenne(notes) {
+    if (!notes) return 0
+    const vals = Object.values(notes).filter(v => v !== null && v !== '')
+    if (!vals.length) return 0
+    return (vals.reduce((a, b) => a + parseFloat(b), 0) / vals.length).toFixed(2)
+  }
+
+  function getMention(avg) {
+    if (avg >= 16) return { label: 'Excellent', color: '#7c3aed', bg: '#ede9fe' }
+    if (avg >= 14) return { label: 'Très Bien', color: '#2563eb', bg: '#dbeafe' }
+    if (avg >= 12) return { label: 'Bien', color: '#16a34a', bg: '#dcfce7' }
+    if (avg >= 11) return { label: 'Assez Bien', color: '#d97706', bg: '#fef3c7' }
+    if (avg >= 10) return { label: 'Passable', color: '#ea580c', bg: '#ffedd5' }
+    return { label: 'Ajourné', color: '#dc2626', bg: '#fee2e2' }
+  }
+
+  // Load students
+  async function loadStudents() {
+    const res = await fetch('/students')
+    allStudents = await res.json()
+    filteredStudents = [...allStudents]
+    renderTable()
+  }
+
+  // Filter
+  function filterStudents() {
+    const q = document.getElementById('searchInput').value.toLowerCase()
+    filteredStudents = allStudents.filter(s =>
+      s.nom.toLowerCase().includes(q) ||
+      s.prenom.toLowerCase().includes(q) ||
+      s.email.toLowerCase().includes(q) ||
+      s.filiere.toLowerCase().includes(q)
+    )
+    currentPage = 1
+    renderTable()
+  }
+
+  // Sort
+  function sortTable(key) {
+    if (sortKey === key) sortAsc = !sortAsc
+    else { sortKey = key; sortAsc = true }
+    filteredStudents.sort((a, b) => {
+      const va = a[key] || ''
+      const vb = b[key] || ''
+      return sortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va))
+    })
+    renderTable()
+  }
+
+  // Render table
+  function renderTable() {
+    const start = (currentPage - 1) * perPage
+    const page = filteredStudents.slice(start, start + perPage)
+    const tbody = document.getElementById('studentTable')
+
+    if (!page.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-light);padding:30px">Aucun étudiant trouvé</td></tr>'
+    } else {
+      tbody.innerHTML = page.map(s => {
+        const avg = calcMoyenne(s.notes)
+        const mention = getMention(avg)
+        return `<tr>
+          <td>${s.id}</td>
+          <td><strong>${s.nom} ${s.prenom}</strong><br><small style="color:var(--text-light)">${s.email}</small></td>
+          <td><span class="badge badge-info">${s.filiere}</span></td>
+          <td>${s.niveau}</td>
+          <td><span class="badge" style="background:${mention.bg};color:${mention.color}">${avg}/20</span></td>
+          <td class="actions-cell">
+            <button class="btn btn-success btn-sm" onclick="viewStudent(${s.id})"><i class="fas fa-eye"></i></button>
+            <button class="btn btn-warning btn-sm" onclick="openEdit(${s.id})"><i class="fas fa-edit"></i></button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.id})"><i class="fas fa-trash"></i></button>
+          </td>
+        </tr>`
+      }).join('')
+    }
+    renderPagination()
+  }
+
+  function renderPagination() {
+    const total = Math.ceil(filteredStudents.length / perPage)
+    const div = document.getElementById('pagination')
+    div.innerHTML = Array.from({length: total}, (_, i) =>
+      `<button class="page-btn ${currentPage === i+1 ? 'active' : ''}" onclick="goPage(${i+1})">${i+1}</button>`
+    ).join('')
+  }
+
+  function goPage(n) { currentPage = n; renderTable() }
+
+  // Add student
+  function validateForm() {
+    let valid = true
+    const fields = [
+      { id: 'f-nom', err: 'err-nom', msg: 'Nom obligatoire' },
+      { id: 'f-prenom', err: 'err-prenom', msg: 'Prénom obligatoire' },
+      { id: 'f-email', err: 'err-email', msg: 'Email obligatoire' },
+      { id: 'f-filiere', err: 'err-filiere', msg: 'Filière obligatoire' },
+      { id: 'f-niveau', err: 'err-niveau', msg: 'Niveau obligatoire' },
+    ]
+    fields.forEach(f => {
+      const val = document.getElementById(f.id).value
+      const err = document.getElementById(f.err)
+      if (!val) { err.textContent = f.msg; document.getElementById(f.id).classList.add('error'); valid = false }
+      else { err.textContent = ''; document.getElementById(f.id).classList.remove('error') }
+    })
+    return valid
+  }
+
+  async function addStudent() {
+    if (!validateForm()) return
+    const notes = {
+      mathematiques: document.getElementById('n-math').value || null,
+      informatique: document.getElementById('n-info').value || null,
+      physique: document.getElementById('n-physique').value || null,
+      anglais: document.getElementById('n-anglais').value || null,
+      algorithmique: document.getElementById('n-algo').value || null,
+      baseDeDonnees: document.getElementById('n-bdd').value || null,
+    }
+    const res = await fetch('/students', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nom: document.getElementById('f-nom').value,
+        prenom: document.getElementById('f-prenom').value,
+        dateNaiss: document.getElementById('f-dateNaiss').value,
+        email: document.getElementById('f-email').value,
+        telephone: document.getElementById('f-telephone').value,
+        filiere: document.getElementById('f-filiere').value,
+        niveau: document.getElementById('f-niveau').value,
+        notes
+      })
+    })
+    if (res.ok) {
+      toast('Étudiant ajouté avec succès !')
+      resetForm()
+      showPage('list')
+    } else {
+      const err = await res.json()
+      toast(err.error || 'Erreur lors de l\'ajout', 'error')
+    }
+  }
+
+  function resetForm() {
+    ['f-nom','f-prenom','f-dateNaiss','f-email','f-telephone','n-math','n-info','n-physique','n-anglais','n-algo','n-bdd'].forEach(id => document.getElementById(id).value = '')
+    document.getElementById('f-filiere').value = ''
+    document.getElementById('f-niveau').value = ''
+  }
+
+  // View student
+  async function viewStudent(id) {
+    const res = await fetch(`/students/${id}`)
+    const s = await res.json()
+    const avg = calcMoyenne(s.notes)
+    const mention = getMention(parseFloat(avg))
+    const notes = s.notes || {}
+    document.getElementById('detailContent').innerHTML = `
+      <div class="mention" style="background:${mention.bg};color:${mention.color}">
+        <div class="avg">${avg}/20</div>
+        <div class="label">${mention.label}</div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-item"><div class="label">Nom complet</div><div class="value">${s.nom} ${s.prenom}</div></div>
+        <div class="detail-item"><div class="label">Email</div><div class="value">${s.email}</div></div>
+        <div class="detail-item"><div class="label">Téléphone</div><div class="value">${s.telephone || '—'}</div></div>
+        <div class="detail-item"><div class="label">Date de naissance</div><div class="value">${s.dateNaiss || '—'}</div></div>
+        <div class="detail-item"><div class="label">Filière</div><div class="value">${s.filiere}</div></div>
+        <div class="detail-item"><div class="label">Niveau</div><div class="value">${s.niveau}</div></div>
+      </div>
+      <h3 style="margin-bottom:12px;font-size:15px">Notes par matière</h3>
+      <table class="notes-table">
+        <thead><tr><th>Matière</th><th>Note</th><th>Appréciation</th></tr></thead>
+        <tbody>
+          ${Object.entries(notes).map(([mat, note]) => {
+            const n = parseFloat(note)
+            const app = n >= 16 ? 'Excellent' : n >= 14 ? 'Très Bien' : n >= 12 ? 'Bien' : n >= 10 ? 'Passable' : 'Insuffisant'
+            return `<tr><td>${mat}</td><td><strong>${note}/20</strong></td><td>${app}</td></tr>`
+          }).join('')}
+        </tbody>
+      </table>
+    `
+    document.getElementById('modalDetail').classList.add('open')
+  }
+
+  // Edit student
+  async function openEdit(id) {
+    editId = id
+    const res = await fetch(`/students/${id}`)
+    const s = await res.json()
+    document.getElementById('e-nom').value = s.nom
+    document.getElementById('e-prenom').value = s.prenom
+    document.getElementById('e-dateNaiss').value = s.dateNaiss || ''
+    document.getElementById('e-email').value = s.email
+    document.getElementById('e-telephone').value = s.telephone || ''
+    document.getElementById('e-filiere').value = s.filiere
+    document.getElementById('e-niveau').value = s.niveau
+    const notes = s.notes || {}
+    document.getElementById('en-math').value = notes.mathematiques || ''
+    document.getElementById('en-info').value = notes.informatique || ''
+    document.getElementById('en-physique').value = notes.physique || ''
+    document.getElementById('en-anglais').value = notes.anglais || ''
+    document.getElementById('en-algo').value = notes.algorithmique || ''
+    document.getElementById('en-bdd').value = notes.baseDeDonnees || ''
+    document.getElementById('modalEdit').classList.add('open')
+  }
+
+  async function saveEdit() {
+    const notes = {
+      mathematiques: document.getElementById('en-math').value || null,
+      informatique: document.getElementById('en-info').value || null,
+      physique: document.getElementById('en-physique').value || null,
+      anglais: document.getElementById('en-anglais').value || null,
+      algorithmique: document.getElementById('en-algo').value || null,
+      baseDeDonnees: document.getElementById('en-bdd').value || null,
+    }
+    await fetch(`/students/${editId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nom: document.getElementById('e-nom').value,
+        prenom: document.getElementById('e-prenom').value,
+        dateNaiss: document.getElementById('e-dateNaiss').value,
+        email: document.getElementById('e-email').value,
+        telephone: document.getElementById('e-telephone').value,
+        filiere: document.getElementById('e-filiere').value,
+        niveau: document.getElementById('e-niveau').value,
+        notes
+      })
+    })
+    toast('Étudiant modifié avec succès !')
+    closeModal('modalEdit')
+    loadStudents()
+  }
+
+  // Delete
+  async function deleteStudent(id) {
+    if (!confirm('Supprimer cet étudiant ?')) return
+    await fetch(`/students/${id}`, { method: 'DELETE' })
+    toast('Étudiant supprimé', 'error')
+    loadStudents()
+  }
+
+  // Stats & Charts
+  async function loadStats() {
+    const res = await fetch('/stats')
+    const data = await res.json()
+
+    // Dashboard
+    document.getElementById('stat-total').textContent = data.total
+    document.getElementById('stat-moyenne').textContent = data.moyenneGenerale
+    document.getElementById('stat-admis').textContent = data.admis
+    document.getElementById('stat-ajournes').textContent = data.ajournes
+
+    // Stats page
+    document.getElementById('s-total').textContent = data.total
+    document.getElementById('s-moyenne').textContent = data.moyenneGenerale
+    document.getElementById('s-admis').textContent = data.admis
+    document.getElementById('s-ajournes').textContent = data.ajournes
+
+    const filiereLabels = Object.keys(data.parFiliere)
+    const filiereData = Object.values(data.parFiliere)
+    const niveauLabels = Object.keys(data.parNiveau)
+    const niveauData = Object.values(data.parNiveau)
+    const colors = ['#2563eb','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4']
+
+    if (chartFiliereInst) chartFiliereInst.destroy()
+    if (chartNiveauInst) chartNiveauInst.destroy()
+    if (chartFiliere2Inst) chartFiliere2Inst.destroy()
+    if (chartNiveau2Inst) chartNiveau2Inst.destroy()
+    if (chartReussiteInst) chartReussiteInst.destroy()
+
+    const pieConfig = (labels, data) => ({
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: colors }] },
+      options: { plugins: { legend: { position: 'bottom' } } }
+    })
+
+    chartFiliereInst = new Chart(document.getElementById('chartFiliere'), pieConfig(filiereLabels, filiereData))
+    chartNiveauInst = new Chart(document.getElementById('chartNiveau'), {
+      type: 'bar',
+      data: { labels: niveauLabels, datasets: [{ label: 'Étudiants', data: niveauData, backgroundColor: colors }] },
+      options: { plugins: { legend: { display: false } } }
+    })
+    chartFiliere2Inst = new Chart(document.getElementById('chartFiliere2'), pieConfig(filiereLabels, filiereData))
+    chartNiveau2Inst = new Chart(document.getElementById('chartNiveau2'), {
+      type: 'bar',
+      data: { labels: niveauLabels, datasets: [{ label: 'Étudiants', data: niveauData, backgroundColor: colors }] },
+      options: { plugins: { legend: { display: false } } }
+    })
+    chartReussiteInst = new Chart(document.getElementById('chartReussite'), {
+      type: 'bar',
+      data: {
+        labels: ['Admis', 'Ajournés'],
+        datasets: [{ data: [data.admis, data.ajournes], backgroundColor: ['#22c55e', '#ef4444'] }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    })
+  }
+
+  // Init
+  loadStudents()
+  loadStats()
+</script>
+</body>
+</html>

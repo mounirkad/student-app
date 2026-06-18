@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id        Int      @id @default(autoincrement())
+  nom       String
+  prenom    String
+  dateNaiss String?
+  email     String
+  telephone String?
+  filiere   String
+  niveau    String
+  notes     Json?
+  
+  // Relation avec User
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  googleId  String    @unique
+  name      String
+  email     String    @unique
+  photo     String?
+  createdAt DateTime  @default(now())
+  
+  // Relation inverse
+  students  Student[]
+}
