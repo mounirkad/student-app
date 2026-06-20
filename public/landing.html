@@ -327,6 +327,26 @@
     }
   </style>
 </head>
+<script>
+  // Vérifier si l'utilisateur est connecté
+  async function checkUser() {
+    try {
+      const res = await fetch('/auth/user')
+      const user = await res.json()
+      if (user) {
+        // Remplacer les boutons de la navbar par le profil
+        document.querySelector('.nav-cta').innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;cursor:pointer" onclick="window.location.href='/index.html'">
+            ${user.photo ? `<img src="${user.photo}" referrerpolicy="no-referrer" style="width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,0.5)">` : ''}
+            <span style="color:white;font-size:14px;font-weight:600">${user.name}</span>
+          </div>
+          <a href="/index.html" class="btn-nav solid">Accéder à l'app →</a>
+        `
+      }
+    } catch(e) {}
+  }
+  checkUser()
+</script>
 <body>
 
 <!-- NAVBAR -->
@@ -336,7 +356,7 @@
     <a href="#features">Fonctionnalités</a>
     <a href="#how">Comment ça marche</a>
     <a href="#blog">Blog</a>
-    <!-- <a href="#pricing">Tarifs</a> -->
+    <a href="#pricing">Tarifs</a>
     <a href="#contact">Contact</a>
   </div>
  <div class="nav-cta">
@@ -352,7 +372,7 @@
   <a href="#features" onclick="toggleMobile()">Fonctionnalités</a>
   <a href="#how" onclick="toggleMobile()">Comment ça marche</a>
   <a href="#blog" onclick="toggleMobile()">Blog</a>
-  <!-- <a href="#pricing" onclick="toggleMobile()">Tarifs</a> -->
+  <a href="#pricing" onclick="toggleMobile()">Tarifs</a>
   <a href="#contact" onclick="toggleMobile()">Contact</a>
   <a href="index.html" style="background: var(--primary); color: white; padding: 12px 28px; border-radius: 12px;">Accéder à l'app</a>
 </div>
@@ -609,7 +629,7 @@ Ctrl + K + U pour décommenter
 Ou plus simple : Ctrl + / pour commenter/décommenter en toggle ! -->
 
 <!-- PRICING -->
-<!-- <section class="pricing" id="pricing">
+<section class="pricing" id="pricing">
   <div class="container">
     <div class="section-header reveal">
       <div class="section-tag">💰 Tarifs</div>
@@ -640,7 +660,7 @@ Ou plus simple : Ctrl + / pour commenter/décommenter en toggle ! -->
           <li><i class="fas fa-check"></i> Export PDF & Excel</li>
           <li><i class="fas fa-check"></i> Support prioritaire</li>
         </ul>
-        <button class="btn-pricing filled">Choisir Pro</button>
+        <button class="btn-pricing filled" onclick="window.location.href='/payment.html'">Choisir Pro</button>
       </div>
       <div class="pricing-card reveal">
         <div class="pricing-name">Entreprise</div>
@@ -657,7 +677,7 @@ Ou plus simple : Ctrl + / pour commenter/décommenter en toggle ! -->
     </div>
   </div>
 
-</section> -->
+</section>
 
 
 <!-- CTA -->
@@ -727,7 +747,7 @@ Ou plus simple : Ctrl + / pour commenter/décommenter en toggle ! -->
       <div class="footer-col">
         <h4>Produit</h4>
         <a href="#features">Fonctionnalités</a>
-        <!-- <a href="#pricing">Tarifs</a> -->
+        <a href="#pricing">Tarifs</a>
         <a href="index.html">Dashboard</a>
         <a href="#how">Guide</a>
       </div>

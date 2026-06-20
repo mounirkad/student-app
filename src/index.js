@@ -151,6 +151,28 @@ app.delete('/students/:id', async (req, res) => {
   }
 })
 
+const axios = require('axios')
+
+app.post('/create-checkout', isAuthenticated, async (req, res) => {
+  try {
+    const response = await axios.post('https://pay.chargily.net/test/api/v2/checkouts', {
+      amount: 2500,
+      currency: 'dzd',
+      success_url: 'http://localhost:3000/payment-success.html',
+      failure_url: 'http://localhost:3000/payment.html',
+      description: 'Abonnement EduManager Pro'
+    }, {
+      headers: {
+        Authorization: `Bearer ${process.env.CHARGILY_SECRET_KEY}`,
+        'Content-Type': 'application/json'
+      }
+    })
+    res.json({ checkout_url: response.data.checkout_url })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
 // GET statistiques (seulement les étudiants de l'utilisateur connecté)
 app.get('/stats', async (req, res) => {
   try {

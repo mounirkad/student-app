@@ -7,6 +7,23 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
   <style>
+    .user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+}
+.user-info img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.5);
+}
+.user-info span {
+  font-size: 14px;
+  font-weight: 500;
+}
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
     :root {
       --primary: #2563eb;
@@ -26,6 +43,8 @@
     }
     body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
 
+    
+
     .btn-logout {
   background: whitesmoke;
   border: 1px solid #e74c3c;
@@ -44,23 +63,67 @@
 
     /* NAVBAR */
     .navbar {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
-      background: var(--primary); color: white;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 24px; height: 64px;
-      box-shadow: var(--shadow-lg);
-    }
-    .navbar-brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-    .navbar-brand i { font-size: 22px; }
-    .navbar-menu { display: flex; gap: 4px; }
-    .nav-link {
-      padding: 8px 14px; border-radius: 8px; cursor: pointer;
-      color: rgba(255,255,255,0.85); font-size: 14px; font-weight: 500;
-      display: flex; align-items: center; gap: 6px; border: none; background: transparent;
-      transition: all 0.2s;
-    }
-    .nav-link:hover, .nav-link.active { background: rgba(255,255,255,0.2); color: white; }
-    .hamburger { display: none; background: none; border: none; color: white; font-size: 22px; cursor: pointer; }
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: var(--primary); color: white;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px; height: 64px;
+  box-shadow: var(--shadow-lg);
+}
+.navbar-brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.navbar-brand i { font-size: 22px; }
+.navbar-menu { display: flex; gap: 4px; position: absolute; left: 50%; transform: translateX(-50%); }
+.nav-link {
+  padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  color: rgba(255,255,255,0.85); font-size: 14px; font-weight: 500;
+  display: flex; align-items: center; gap: 6px; border: none; background: transparent;
+  transition: all 0.2s;
+}
+.nav-link:hover, .nav-link.active { background: rgba(255,255,255,0.2); color: white; }
+.hamburger { display: none; background: none; border: none; color: white; font-size: 22px; cursor: pointer; }
+
+.user-info {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: background 0.2s;
+  margin-left: auto;
+}
+.user-info:hover { background: rgba(255,255,255,0.15); }
+.user-info img {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.5);
+}
+.user-info span { font-size: 14px; font-weight: 500; }
+.dropdown {
+  display: none;
+  position: absolute;
+  top: 52px; right: 0;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  min-width: 160px;
+  z-index: 9999;
+  overflow: hidden;
+}
+.dropdown.open { display: block; }
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #ef4444;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+.dropdown-item:hover { background: #fee2e2; }
 
     /* MAIN */
     .main { margin-top: 64px; padding: 24px; max-width: 1200px; margin-left: auto; margin-right: auto; }
@@ -298,19 +361,26 @@
 
 <!-- NAVBAR -->
 <nav class="navbar">
-  <div class="navbar-brand">
-    <i class="fas fa-graduation-cap"></i>
-    Gestion des Étudiants
-  </div>
+ <div class="navbar-brand" onclick="window.location.href='/landing.html'" style="cursor:pointer">
+  <i class="fas fa-graduation-cap"></i>
+  Gestion des Étudiants
+</div>
   <div class="navbar-menu" id="navMenu">
     <button class="nav-link active" onclick="showPage('dashboard')"><i class="fas fa-home"></i> Accueil</button>
     <button class="nav-link" onclick="showPage('add')"><i class="fas fa-user-plus"></i> Ajouter</button>
     <button class="nav-link" onclick="showPage('list')"><i class="fas fa-list"></i> Étudiants</button>
     <button class="nav-link" onclick="showPage('stats')"><i class="fas fa-chart-bar"></i> Statistiques</button>
   </div>
-  <a href="/auth/logout" class="btn-logout">
-    <i class="fas fa-sign-out-alt"></i> Déconnexion
-  </a>
+  <div id="user-info" class="user-info" onclick="toggleDropdown(event)">
+    <div id="user-avatar"></div>
+    <span id="user-name"></span>
+    <i class="fas fa-chevron-down" style="font-size:11px"></i>
+    <div class="dropdown" id="dropdown">
+      <a href="/auth/logout" class="dropdown-item">
+        <i class="fas fa-sign-out-alt"></i> Déconnexion
+      </a>
+    </div>
+  </div>
   <button class="hamburger" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
 </nav>
 
@@ -592,6 +662,30 @@
   function closeModal(id) {
     document.getElementById(id).classList.remove('open')
   }
+
+async function loadUser() {
+  const res = await fetch('/auth/user')
+  const user = await res.json()
+  if (user) {
+    document.getElementById('user-avatar').innerHTML = 
+      user.photo ? `<img src="${user.photo}" referrerpolicy="no-referrer" alt="photo">` : `<i class="fas fa-user-circle" style="font-size:32px"></i>`
+    document.getElementById('user-name').textContent = user.name
+  }
+}
+
+function toggleDropdown(e) {
+  e.stopPropagation()
+  document.getElementById('dropdown').classList.toggle('open')
+}
+
+document.addEventListener('click', () => {
+  document.getElementById('dropdown').classList.remove('open')
+})
+
+loadUser()
+
+// Dans Init, ajoute :
+loadUser()
 
   // Toast
   function toast(msg, type = 'success') {
